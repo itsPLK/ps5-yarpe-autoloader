@@ -46,14 +46,14 @@ def main():
 
     needs_elf_loader = False
 
-    if relapse_supported and has_net:
-        log("[*] Selected exploit: relapse.py ( network active )")
+    if relapse_supported:
+        log("[*] Selected exploit: relapse.py")
         sc.send_notification(
             "Selected exploit: relapse.py\n(network active: %s)" % has_net
         )
         run_script("/saves/yarpe/relapse.py")
     elif fw_version <= 10.01:
-        log("[*] Selected exploit: lapse.py ( network not active )")
+        log("[*] Selected exploit: lapse.py")
         sc.send_notification(
             "Selected exploit: lapse.py\n(network active: %s)" % has_net
         )
