@@ -15,3 +15,4 @@
 7. Click **Unmount** on the garlic page.
 8. Run the game and check if the autoloader popup shows up.
     - The autoloader picks **Relapse** (FW 7.00–13.60, except 9.05) when a network interface is active, otherwise it falls back to **Lapse** (FW ≤ 10.01). `elfldr` is started by `kexp.bin`, and your payloads are loaded — from `autoload.txt` if configured, otherwise Payload Manager launches.
+    - If `elfldr` is already listening on port `9021`, the autoloader shows a notification and closes the game.

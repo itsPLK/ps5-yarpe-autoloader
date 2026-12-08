@@ -13,6 +13,7 @@ from utils.tcp import (
     read_all_from_socket,
     close_socket,
     write_to_socket,
+    is_port_open,
 )
 from constants import CONSOLE_KIND, SHARED_VARS, rp
 from sc import sc
@@ -32,6 +33,12 @@ PORT = 9025
 def poc():
     log("[*] Detected game: %s %s" % (rp.config.name, CONSOLE_KIND))
     log("[*] Console: %s %s" % (sc.platform.upper(), sc.version))
+
+    if is_port_open(9021):
+        log("[!] elfldr is already running on port 9021, aborting.")
+        sc.send_notification("elfldr already running, closing the game")
+        sc.kill_game()
+        return
 
     AUTO_LOAD_PATHS = []
     for i in range(8):

@@ -46,6 +46,7 @@ For a fixed, automated payload chain, you can configure payloads manually:
 > - **Relapse (FW 7.00–13.60)** requires an active network interface (Wi-Fi or Ethernet connected to a local network; Internet access is not required).
 > - On FW 7.00–13.60 (except 9.05), Relapse is used when an active network interface is detected.
 > - If offline, the autoloader automatically falls back to **Lapse** (FW ≤ 10.01). On FW 10.20–13.60, an active network interface is required.
+> - If `elfldr` is already listening on port `9021` (for example from a previous launch), the autoloader aborts and closes the game instead of running the exploits again.
 
 ---
 
