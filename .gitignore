@@ -13,14 +13,10 @@ __pycache__
 saves
 /src/version.txt
 -saveindex
-save.zip
-/1-1-LT1_unzipper.save
 persistent
 /test.py
 .for_reference
 ps5-yarpe-autoloader-*.zip
-ps5-yarpe-autoloader-*/
-build_dir/
 src/elfldr*
 src/kexp*.bin
 src/ps5-unified-autoloader*.elf

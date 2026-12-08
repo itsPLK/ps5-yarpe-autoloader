@@ -3,6 +3,9 @@ import renpy
 import zipfile
 import os
 import struct
+import sys
+import types
+import zlib
 
 version = os.getenv("YARPE_VERSION", "custom build")
 
@@ -27,13 +30,10 @@ except Exception as exc:
 """
 
 
-import sys
-import types
-import zlib
-
 class Yummy(object):
     def __reduce__(self):
         return renpy.python.py_exec, (SCRIPT,)
+
 
 PERSISTENT_SCRIPT = """
 import os
@@ -51,18 +51,23 @@ except Exception as exc:
         pass
 """
 
+
 class YummyPersistent(object):
     def __reduce__(self):
         return renpy.python.py_exec, (PERSISTENT_SCRIPT,)
 
+
 class DummyPersistent(object):
     pass
+
+
 DummyPersistent.__module__ = "renpy.persistent"
 DummyPersistent.__name__ = "Persistent"
 DummyPersistent.__qualname__ = "Persistent"
 
 sys.modules["renpy.persistent"] = types.ModuleType("renpy.persistent")
 sys.modules["renpy.persistent"].Persistent = DummyPersistent
+
 
 def list_files(start_path):
     all_files = []
@@ -98,7 +103,23 @@ def create_saveindex(files, output_path):
             f.write(b"\x00")
 
 
+def savedata_filename(path):
+    # The console stores savedata as a flat directory, with every path
+    # component wrapped in underscores: yarpe/utils/rp.py -> _yarpe__utils_rp.py
+    split_path = path[7:].split("/")  # remove leading /saves/
+    return "".join(
+        [
+            ("_%s_" % x) if i != len(split_path) - 1 else x
+            for i, x in enumerate(split_path)
+        ]
+    )
+
+
 def main():
+    output_path = (
+        sys.argv[1] if len(sys.argv) > 1 else "ps5-yarpe-autoloader.zip"
+    )
+
     with open("src/version.txt", "w") as f:
         f.write(version)
 
@@ -112,17 +133,6 @@ def main():
         zip.write("savegame_container/log", "log")
         zip.write("savegame_container/renpy_version", "renpy_version")
         zip.write("savegame_container/screenshot.png", "screenshot.png")
-    src_files = scan_src_directory()
-
-    if not src_files:
-        print("No files found to index!")
-        return
-
-    src_files.append(("/saves/1-1-LT1.save", int(os.path.getmtime("1-1-LT1.save"))))
-    src_files.append(("/saves/persistent", 0))
-
-    output_path = "-saveindex"
-    create_saveindex(src_files, output_path)
 
     p = DummyPersistent()
     p.yarpe_trigger = YummyPersistent()
@@ -131,23 +141,29 @@ def main():
     with open("persistent", "wb") as f:
         f.write(compressed_persistent)
 
-    with zipfile.ZipFile("save.zip", "w") as zipf:
-        zipf.write(output_path, "-saveindex")
+    src_files = scan_src_directory()
+    if not src_files:
+        print("No files found to pack!")
+        return
+
+    src_files.append(("/saves/1-1-LT1.save", int(os.path.getmtime("1-1-LT1.save"))))
+    src_files.append(("/saves/persistent", 0))
+
+    # The console port keeps a flattened-filesystem index at -saveindex;
+    # without it, /saves/yarpe/... paths do not resolve at game startup.
+    create_saveindex(src_files, "-saveindex")
+
+    # The release zip contains exactly the files that go into the game's
+    # savedata folder, so it can be copied over as-is.
+    with zipfile.ZipFile(output_path, "w", zipfile.ZIP_DEFLATED) as zipf:
+        zipf.write("-saveindex", "-saveindex")
         zipf.write("1-1-LT1.save", "1-1-LT1.save")
         zipf.write("persistent", "persistent")
-        for filepath, _ in src_files:
-            if filepath in ["/saves/1-1-LT1.save", "/saves/persistent"]:
+        for path, _ in src_files:
+            if path in ("/saves/1-1-LT1.save", "/saves/persistent"):
                 continue
-
-            split_path = filepath[7:].split("/")
-            zip_path = "".join(
-                [
-                    ("_%s_" % x) if i != len(split_path) - 1 else x
-                    for i, x in enumerate(split_path)
-                ]
-            )
-            local_path = "src/" + filepath[7:][len("yarpe/") :]
-            zipf.write(local_path, zip_path)
+            local_path = "src/" + path[7:][len("yarpe/") :]
+            zipf.write(local_path, savedata_filename(path))
 
 
 if __name__ == "__main__":

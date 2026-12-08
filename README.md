@@ -86,11 +86,13 @@ The `ps5-elfldr`, `ps5-kexp` and `ps5-unified-autoloader` binaries are git submo
    - `--download-deps` (`-d`) downloads prebuilt release binaries matching the pinned submodule versions.
    - `--build-deps` (`-b`) builds `third_party/ps5-elfldr`, `third_party/ps5-kexp` and `third_party/ps5-unified-autoloader` from their sources (each needs its own toolchain/Docker SDK).
    - With no dep flag, existing binaries are kept, submodules are used to build if checked out, otherwise deps are downloaded.
-3. The result is `ps5-yarpe-autoloader-<version>.zip` containing:
-   - `save.zip`: all individual files (pickled savedata).
-   - `1-1-LT1.save`: unified unzipper that extracts all files automatically.
+3. The result is `ps5-yarpe-autoloader-<version>.zip` containing the files that go into the game's savedata folder:
+   - `1-1-LT1.save`: save file that runs the autoloader.
+   - `persistent`: persistent data that loads slot 1-1 automatically on game start.
+   - `-saveindex`: the console's savedata index that maps flattened file names back to their paths (required).
+   - the payload scripts and binaries, flattened to the names the console's savedata uses.
 
-The build script stages `payloads/` scripts into `src/`, bakes the versioned dependency filenames (`elfldr-ps5-<ver>.elf`, `kexp-<ver>.bin`) into them, generates `autoload.txt`, then runs `pack_savegame.py` and `pack_unzipper.py` via `make`.
+The build script stages `payloads/` scripts into `src/`, bakes the versioned dependency filenames (`elfldr-ps5-<ver>.elf`, `kexp-<ver>.bin`) into them, generates `autoload.txt`, then runs `pack_savegame.py` via `make`.
 
 ## Additional Info
 

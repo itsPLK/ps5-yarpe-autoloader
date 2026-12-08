@@ -1,4 +1,4 @@
-VERSION    := 0.1.1
+VERSION    := 0.2.0
 
 # Git info for versioning
 GIT_HASH   := $(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
@@ -10,9 +10,7 @@ else
 RELEASE_VERSION := v$(VERSION)-$(BUILD_TYPE)-$(if $(GIT_DIRTY),$(shell date +"%Y%m%d%H%M%S"),$(GIT_HASH))
 endif
 
-# Target directory name in the zip
-ZIP_DIR_NAME := ps5-yarpe-autoloader-$(RELEASE_VERSION)
-ZIP_FILE     := $(ZIP_DIR_NAME).zip
+ZIP_FILE     := ps5-yarpe-autoloader-$(RELEASE_VERSION).zip
 
 SRC_FILES := $(shell find payloads src savegame_container -type f)
 ELFLDR_FILE := $(shell basename $(shell ls src/elfldr-ps5-*.elf 2>/dev/null | head -n 1) 2>/dev/null)
@@ -40,22 +38,13 @@ stage: payloads/elf_loader.py payloads/lapse.py payloads/kexp.py payloads/kexp_d
 	# Replace unified autoloader filename in the autoload.txt template
 	sed "s/@@UNIFIED_AUTOLOADER_FILE@@/$(UNIFIED_AUTOLOADER_FILE)/g" payloads/autoload.txt.in > src/autoload.txt
 
-$(ZIP_FILE): stage $(SRC_FILES)
-	python3 pack_savegame.py
-	python3 pack_unzipper.py
-	rm -rf build_dir $(ZIP_FILE)
-	mkdir -p build_dir/$(ZIP_DIR_NAME)
-	cp save.zip build_dir/$(ZIP_DIR_NAME)/
-	mv 1-1-LT1_unzipper.save build_dir/$(ZIP_DIR_NAME)/1-1-LT1.save
-	cp README.md SETUP.md UPDATE.md DONATE.md LICENSE build_dir/$(ZIP_DIR_NAME)/
-	(cd build_dir && zip -r ../$(ZIP_FILE) $(ZIP_DIR_NAME))
-	rm -rf build_dir
+$(ZIP_FILE): stage $(SRC_FILES) pack_savegame.py
+	python3 pack_savegame.py $(ZIP_FILE)
 	echo "Created $(ZIP_FILE)"
 
 clean:
-	rm -rf build_dir ps5-yarpe-autoloader-*.zip
-	rm -rf ps5-yarpe-autoloader-*/
-	rm -f save.zip 1-1-LT1.save 1-1-LT1_unzipper.save ./-saveindex persistent
+	rm -rf ps5-yarpe-autoloader-*.zip
+	rm -f 1-1-LT1.save persistent ./-saveindex
 	rm -f src/elf_loader.py src/lapse.py src/kexp.py src/kexp_dispatch.py src/relapse.py src/relapse_offsets.py src/persistent_bootstrap.py
 	rm -f src/autoload.txt src/version.txt
 	rm -f src/elfldr*.elf src/kexp*.bin
